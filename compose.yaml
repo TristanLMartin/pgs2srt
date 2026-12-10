@@ -1,0 +1,34 @@
+name: pgs2srt
+# A one-shot job, not a daemon: run it from cron or a systemd timer with
+#   docker compose run --rm pgs2srt            (recently modified files)
+#   docker compose run --rm pgs2srt --all      (whole library)
+services:
+  pgs2srt:
+    build: .
+    image: pgs2srt:local
+    restart: "no"
+    user: "${PUID:-1000}:${PGID:-1000}"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PGS2SRT_STATE_DIR: /state
+      PGS2SRT_BACKUP_DIR: /backups
+      # Anything that writes to $HOME (Tesseract, pgsrip) lands on the /tmp tmpfs.
+      HOME: /tmp
+    volumes:
+      # The library must be writable: sidecar subtitles are written next to the videos.
+      - ${MEDIA_DIR:-./media}:/media
+      - ./state:/state
+      - ./backups:/backups
+      # Optional: let it replace subtitles Bazarr downloaded (see BAZARR_DB in .env.example).
+      # - /path/to/bazarr/config/db/bazarr.db:/bazarr/bazarr.db:ro
+    cpus: ${PGS2SRT_CPUS:-4}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    # Writes go only to /media (sidecars), /state and /backups above, plus
+    # scratch space in memory: OCR extracts each subtitle track to /tmp first.
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=1g

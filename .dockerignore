@@ -1,0 +1,10 @@
+.env
+.env.*
+state/
+backups/
+media/
+logs/
+*.log
+__pycache__/
+tests/
+.git
